@@ -1,0 +1,10 @@
+const form=document.querySelector('#form'), filas=document.querySelector('#filas'), mensaje=document.querySelector('#mensaje'), buscar=document.querySelector('#buscar');
+let id=null;
+// Centraliza las peticiones al servicio REST.
+async function api(path='',options={}){const r=await fetch('/api/equipos'+path,options);if(!r.ok)throw Error(r.status===409?'La placa ya existe':`Error ${r.status}`);return r.status===204?null:r.json();}
+async function listar(){try{const equipos=await api('?placa='+encodeURIComponent(buscar.value));filas.replaceChildren();for(const e of equipos){const tr=document.createElement('tr');for(const k of ['placa','nombre','dependencia','estado']){const td=document.createElement('td');td.textContent=e[k];tr.append(td);}const td=document.createElement('td');for(const [label,action] of [['Editar',()=>editar(e)],['Eliminar',()=>eliminar(e.id)]]){const b=document.createElement('button');b.textContent=label;b.onclick=action;td.append(b,' ');}tr.append(td);filas.append(tr);}}catch(e){mensaje.textContent=e.message;}}
+function editar(e){id=e.id;for(const k of ['placa','nombre','dependencia','estado'])form.elements[k].value=e[k];document.querySelector('#titulo').textContent='Editar equipo';form.scrollIntoView();}
+function limpiar(){id=null;form.reset();document.querySelector('#titulo').textContent='Registrar equipo';}
+form.onsubmit=async ev=>{ev.preventDefault();try{await api(id===null?'':'/'+id,{method:id===null?'POST':'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form)))});limpiar();mensaje.textContent='Equipo guardado';await listar();}catch(e){mensaje.textContent=e.message;}};
+async function eliminar(id){if(!confirm('¿Eliminar este equipo?'))return;try{await api('/'+id,{method:'DELETE'});limpiar();mensaje.textContent='Equipo eliminado';await listar();}catch(e){mensaje.textContent=e.message;}}
+document.querySelector('#cancelar').onclick=limpiar;buscar.oninput=listar;listar();
